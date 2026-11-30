@@ -46,15 +46,19 @@ var Engine = (function () {
     var extras = pool.filter(function (x) {
       return x !== correct && mustHave.indexOf(x) < 0;
     });
-    for (var i = extras.length - 1; i > 0; i--) {
-      var j = Math.floor(r() * (i + 1));
-      var t = extras[i]; extras[i] = extras[j]; extras[j] = t;
+    for (var extraIndex = extras.length - 1; extraIndex > 0; extraIndex--) {
+      var extraSwapIndex = Math.floor(r() * (extraIndex + 1));
+      var extraValue = extras[extraIndex];
+      extras[extraIndex] = extras[extraSwapIndex];
+      extras[extraSwapIndex] = extraValue;
     }
 
     var all = [correct].concat(mustHave, extras.slice(0, take));
-    for (var k = all.length - 1; k > 0; k--) {
-      var m = Math.floor(r() * (k + 1));
-      var tmp = all[k]; all[k] = all[m]; all[m] = tmp;
+    for (var optionIndex = all.length - 1; optionIndex > 0; optionIndex--) {
+      var optionSwapIndex = Math.floor(r() * (optionIndex + 1));
+      var optionValue = all[optionIndex];
+      all[optionIndex] = all[optionSwapIndex];
+      all[optionSwapIndex] = optionValue;
     }
 
     o.opts = all;
@@ -130,6 +134,7 @@ var Engine = (function () {
             var o = {
               sent: val(cfg.template, row, item, i),
               cn: cfg.cn ? val(cfg.cn, row, item, i) : '',
+              translation: cfg.translation ? val(cfg.translation, row, item, i) : '',
               why: cfg.why(ans, row, item, i)
             };
             all.push(withOpts(o, ans,

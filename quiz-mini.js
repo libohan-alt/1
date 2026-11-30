@@ -5,26 +5,46 @@
 (function (global) {
   'use strict';
 
-  function buildBank(type, seed) {
+  function normalizeType(type) {
     if (typeof type === 'number') type = 'c' + type;
     type = type || 'c1';
+    return type;
+  }
 
-    var tokens = global.TOKENS;
-    var category = tokens && tokens[type];
-    var bank = category && (category.items || category.pool);
+  function loadBanks(type) {
+    var ids = type === 'all' ? ['c1', 'c2', 'c3'] : [type];
+    if (!global.FogboundData) {
+      return Promise.reject(new Error('题库加载器未加载，请先引入 data.js'));
+    }
+    return global.FogboundData.loadCategories(ids);
+  }
 
-    if (!Array.isArray(bank)) {
-      throw new Error(
-        '题库类别不可用：' + type +
-        '。请先按顺序加载 engine.js 和 data.js。'
-      );
+  function sampleBalanced(categories, count, random) {
+    random = random || Math.random;
+    var pools = categories.map(function (category) { return category.slice(); });
+    var counts = pools.map(function () { return 0; });
+    var selected = [];
+
+    while (selected.length < count) {
+      var available = pools.map(function (pool, index) {
+        return { pool: pool, index: index };
+      }).filter(function (entry) { return entry.pool.length; });
+      if (!available.length) break;
+      var fewest = Math.min.apply(null, available.map(function (entry) { return counts[entry.index]; }));
+      var eligible = available.filter(function (entry) { return counts[entry.index] === fewest; });
+      var chosen = eligible[Math.floor(random() * eligible.length)];
+      var itemIndex = Math.floor(random() * chosen.pool.length);
+      selected.push(chosen.pool.splice(itemIndex, 1)[0]);
+      counts[chosen.index]++;
     }
 
-    if (seed != null && global.Engine) {
-      return global.Engine.seededShuffle(bank, seed);
+    for (var i = selected.length - 1; i > 0; i--) {
+      var j = Math.floor(random() * (i + 1));
+      var item = selected[i];
+      selected[i] = selected[j];
+      selected[j] = item;
     }
-
-    return bank.slice();
+    return selected;
   }
 
   function create(host, options) {
@@ -38,26 +58,28 @@
     }
 
     var rounds = options.rounds == null ? 10 : Number(options.rounds);
-    var type = options.type || 'c1';
+    var type = normalizeType(options.type);
     var timeLimit = options.timeLimit == null
       ? (type === 'all' ? 60 : 0)
       : Number(options.timeLimit);
-    var bank = buildBank(type, options.seed);
+    var categoryBanks = {};
+    var bank = [];
     var running = false;
 
     if (!Number.isInteger(rounds) || rounds < 1) {
       throw new Error('rounds 必须是大于 0 的整数');
-    }
-    if (rounds > bank.length) {
-      throw new Error(
-        '本类别只有 ' + bank.length + ' 道题，rounds 不能超过题库数量'
-      );
     }
     if (!Number.isInteger(timeLimit) || timeLimit < 0) {
       throw new Error('timeLimit 必须是大于或等于 0 的整数秒');
     }
 
     function pick(count) {
+      if (type === 'all') {
+        return sampleBalanced(
+          ['c1', 'c2', 'c3'].map(function (id) { return categoryBanks[id]; }),
+          count
+        );
+      }
       var remaining = bank.slice();
       var selected = [];
 
@@ -153,13 +175,7 @@
       });
     }
 
-    function start() {
-      if (running) {
-        return Promise.reject(new Error('上一轮还没结束'));
-      }
-
-      running = true;
-      var items = pick(rounds);
+    function runRound(items) {
       var log = [];
       var correct = 0;
       var index = 0;
@@ -184,7 +200,9 @@
         if (run.interval) clearInterval(run.interval);
         run.interval = null;
         running = false;
-        global.QuizUI.renderSummary(host, correct, items.length, log, run.timedOut, start);
+        global.QuizUI.renderSummary(host, correct, items.length, log, run.timedOut, function () {
+          start().catch(function (error) { console.error('重新开始练习失败：', error); });
+        });
         return Promise.resolve({
           correct: correct,
           total: items.length,
@@ -215,6 +233,7 @@
             var skipped = items[index++];
             log.push({
               sent: skipped.sent,
+              translation: skipped.translation || '',
               picked: '未作答',
               answer: skipped.opts[skipped.idx],
               why: skipped.why || '',
@@ -230,6 +249,7 @@
 
           log.push({
             sent: item.sent,
+            translation: item.translation || '',
             picked: result.picked,
             answer: result.answer,
             why: result.why,
@@ -245,9 +265,40 @@
       return next();
     }
 
+    function start() {
+      if (running) {
+        return Promise.reject(new Error('上一轮还没结束'));
+      }
+
+      running = true;
+      global.QuizUI.renderLoading(host);
+      return loadBanks(type).then(function (loaded) {
+        categoryBanks = loaded;
+        bank = type === 'all'
+          ? loaded.c1.concat(loaded.c2, loaded.c3)
+          : loaded[type];
+        if (rounds > bank.length) {
+          throw new Error(
+            '本类别只有 ' + bank.length + ' 道题，rounds 不能超过题库数量'
+          );
+        }
+        if (options.seed != null && global.Engine) {
+          bank = global.Engine.seededShuffle(bank, options.seed);
+          if (type !== 'all') categoryBanks[type] = bank;
+        }
+        return runRound(pick(rounds));
+      }).catch(function (error) {
+        running = false;
+        global.QuizUI.renderError(host, error);
+        throw error;
+      });
+    }
+
     return {
       start: start,
-      bank: bank,
+      get bank() {
+        return bank;
+      },
       get running() {
         return running;
       }
@@ -256,6 +307,7 @@
 
   global.Quiz = {
     create: create,
-    buildBank: buildBank
+    loadBanks: loadBanks,
+    sampleBalanced: sampleBalanced
   };
 })(window);

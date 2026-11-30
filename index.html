@@ -21,9 +21,14 @@
     <section class="intro-panel" id="intro-panel" aria-labelledby="intro-title">
       <p class="eyebrow">一则关于语言、勇气与归来的故事</p>
       <h1 id="intro-title">英语王：<span>雾村</span></h1>
-      <p class="intro-copy">寒雾吞没了道路。村民们被三道语法难关困住，而传说中的英语王，终于来到了村口。</p>
+      <p class="intro-copy">雾村的钟停在 already 与 just 之间，村民等了多年，却说不清是从何时开始（for / since）。远行的人究竟已经归来，还是仍在路上（been to / gone to）？三道语法谜题缠住了回家的路——英语王，你能用英语拨开迷雾吗？</p>
       <form id="name-form" class="name-form">
         <label for="surname">请留下你的姓氏，供故事末尾刻上石碑</label>
+        <fieldset class="difficulty-options">
+          <legend>选择冒险难度</legend>
+          <label><input type="radio" name="difficulty" value="standard" checked> 标准：原有挑战规则</label>
+          <label><input type="radio" name="difficulty" value="easy"> 轻松：更多知识储备、更宽容的战斗节奏</label>
+        </fieldset>
         <div class="name-row">
           <input id="surname" name="surname" type="text" maxlength="16" autocomplete="family-name" required>
           <button class="primary-button" type="submit">进入雾村 <span aria-hidden="true">→</span></button>
@@ -36,6 +41,16 @@
         <canvas id="world" width="880" height="600" tabindex="0" aria-label="俯视角冒险地图">
           你的浏览器不支持 Canvas，请使用下方的练习入口。
         </canvas>
+        <p id="canvas-fallback" class="canvas-fallback" hidden>此浏览器无法显示冒险地图。你仍可使用下方的独立英语练习。</p>
+      </div>
+      <p id="accessible-status" class="visually-hidden" aria-live="off" aria-atomic="true"></p>
+      <p id="accessible-event" class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></p>
+      <div class="portrait-prompt" role="alert" aria-live="assertive">
+        <div class="portrait-prompt-card">
+          <span class="portrait-icon" aria-hidden="true">↻</span>
+          <h2>请旋转设备</h2>
+          <p>雾村冒险为横屏设计。将手机转为横向后，即可看清地图与操作按钮。</p>
+        </div>
       </div>
 
       <details class="quick-menu status-menu">
@@ -54,12 +69,15 @@
             <div class="hud-item"><span class="hud-label">已击败</span><strong id="boss-progress">0 / 3</strong></div>
             <div class="hud-item enemy-status" id="enemy-status" hidden></div>
           </div>
-          <p class="event-log" id="event-log" aria-live="polite">走近村民并按 E 交谈。</p>
+          <p class="event-log" id="event-log" aria-live="off">走近村民并按 E 交谈。</p>
+          <button id="read-map-status" class="quiet-button tutorial-replay" type="button" aria-label="重新朗读地图位置、附近人物和知识点">朗读地图与状态</button>
+          <button id="tutorial-replay" class="quiet-button tutorial-replay" type="button">重看新手指引</button>
+          <button id="difficulty-toggle" class="quiet-button tutorial-replay" type="button">切换难度</button>
         </div>
       </details>
 
       <nav class="touch-controls" aria-label="触屏操作">
-        <div class="dpad">
+        <div class="direction-pad">
           <button type="button" data-move="up" aria-label="向上移动">↑</button>
           <button type="button" data-move="left" aria-label="向左移动">←</button>
           <button type="button" data-move="down" aria-label="向下移动">↓</button>

@@ -12,6 +12,22 @@
     return node;
   }
 
+  function appendTranslation(host, translation) {
+    if (!translation) return;
+    var text = el('p', 'quiz-translation', translation);
+    text.hidden = true;
+    var toggle = el('button', 'quiz-translation-toggle', '显示中文翻译');
+    toggle.type = 'button';
+    toggle.setAttribute('aria-expanded', 'false');
+    toggle.addEventListener('click', function () {
+      text.hidden = !text.hidden;
+      toggle.setAttribute('aria-expanded', String(!text.hidden));
+      toggle.textContent = text.hidden ? '显示中文翻译' : '隐藏中文翻译';
+    });
+    host.appendChild(toggle);
+    host.appendChild(text);
+  }
+
   function createAnswerFeedback(picked, answer, correct) {
     var feedback = el('div', 'quiz-answer-feedback quiz-answer-reveal');
 
@@ -35,6 +51,19 @@
     }
 
     return feedback;
+  }
+
+  function renderLoading(host) {
+    document.body.classList.remove('quiz-review-mode');
+    document.body.classList.add('quiz-practice-mode');
+    host.replaceChildren(el('p', 'quiz-load-status', '正在加载并准备题库…'));
+  }
+
+  function renderError(host, error) {
+    host.replaceChildren(
+      el('p', 'quiz-load-error', '题库加载失败，请检查本地文件是否完整后重试。'),
+      el('p', 'quiz-load-detail', error && error.message ? error.message : '未知错误')
+    );
   }
 
   function renderQuestion(host, item, index, total, remaining, timeLimit) {
@@ -76,6 +105,7 @@
       sentence.appendChild(el('small', 'quiz-cn', '（' + item.cn + '）'));
     }
     wrap.appendChild(sentence);
+    appendTranslation(wrap, item.translation);
 
     var options = el('div', 'quiz-options');
     item.opts.forEach(function (option) {
@@ -87,6 +117,8 @@
 
     wrap.appendChild(options);
     host.replaceChildren(wrap);
+    var firstOption = options.querySelector('button');
+    if (firstOption) firstOption.focus();
 
     return {
       root: wrap,
@@ -109,10 +141,15 @@
       wrap.appendChild(el('p', 'quiz-timeout-message', '时间到，以下是本轮练习解析。'));
     }
 
-    wrap.appendChild(el('h2', 'quiz-review-title', '练习解析'));
+    var title = el('h2', 'quiz-review-title', '练习解析');
+    title.tabIndex = -1;
+    wrap.appendChild(title);
     log.forEach(function (entry, index) {
       var review = el('section', 'quiz-review-item');
       review.appendChild(el('p', 'quiz-review-question', (index + 1) + '. ' + entry.sent));
+      if (entry.translation) {
+        review.appendChild(el('p', 'quiz-review-translation', entry.translation));
+      }
       review.appendChild(el(
         'p',
         'quiz-review-answer',
@@ -132,10 +169,13 @@
 
     wrap.appendChild(again);
     host.replaceChildren(wrap);
+    title.focus();
   }
 
   global.QuizUI = {
     createAnswerFeedback: createAnswerFeedback,
+    renderLoading: renderLoading,
+    renderError: renderError,
     renderQuestion: renderQuestion,
     renderSummary: renderSummary
   };

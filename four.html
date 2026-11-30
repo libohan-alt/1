@@ -21,6 +21,8 @@
 
     quiz.start().then(function (r) {
         console.log('答对', r.correct, '/', r.total);
+    }).catch(function (error) {
+        console.error('练习无法开始：', error);
     });
 </script>
 
