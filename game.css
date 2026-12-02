@@ -1168,6 +1168,29 @@ kbd {
   overflow-wrap: anywhere;
 }
 
+.task-navigation {
+  display: grid;
+  gap: 6px;
+  margin-top: 8px;
+  font-size: var(--ui-text-xs);
+}
+
+.task-navigation p {
+  margin: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.task-navigation .task-current {
+  color: var(--cold-bright);
+  border-color: rgba(195, 217, 222, .38);
+}
+
+.task-navigation .task-done {
+  color: #a9c9ad;
+}
+
 .quick-menu-panel .game-heading .eyebrow,
 .quick-menu-panel .save-note,
 .quick-menu-panel .hud-label,

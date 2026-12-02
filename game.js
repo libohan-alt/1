@@ -79,6 +79,8 @@
   var accessibleEvent = document.getElementById('accessible-event');
   var readMapStatus = document.getElementById('read-map-status');
   var tutorialReplay = document.getElementById('tutorial-replay');
+  var continueBattleAction = document.getElementById('continue-battle-action');
+  var taskNavigation = document.getElementById('task-navigation');
   var helpPanel = null;
   var helpReturnFocus = null;
   var tutorialStage = null;
@@ -120,7 +122,7 @@
   function loadSave() {
     try {
       var raw = localStorage.getItem(SAVE_KEY);
-      if (!raw) return { surname: '', defeated: [], bossDefeats: 0, comprehensiveDefeated: false, difficulty: 'standard' };
+      if (!raw) return defaultSave();
       var data = JSON.parse(raw);
       if (!data || typeof data !== 'object') data = {};
       var defeated = Array.isArray(data.defeated)
@@ -133,12 +135,28 @@
           ? data.bossDefeats
           : defeated.length,
         comprehensiveDefeated: data.comprehensiveDefeated === true,
-        difficulty: data.difficulty === 'easy' ? 'easy' : 'standard'
+        difficulty: data.difficulty === 'easy' ? 'easy' : 'standard',
+        tutorialComplete: data.tutorialComplete === true,
+        activeBattle: data.activeBattle && typeof data.activeBattle === 'object'
+          ? data.activeBattle
+          : null
       };
     } catch (error) {
       console.error('无法读取冒险存档：', error);
-      return { surname: '', defeated: [], bossDefeats: 0, comprehensiveDefeated: false, difficulty: 'standard' };
+      return defaultSave();
     }
+  }
+
+  function defaultSave() {
+    return {
+      surname: '',
+      defeated: [],
+      bossDefeats: 0,
+      comprehensiveDefeated: false,
+      difficulty: 'standard',
+      tutorialComplete: false,
+      activeBattle: null
+    };
   }
 
   function updateSightLabel() {
@@ -161,6 +179,96 @@
       saveNote.textContent = '存档失败：浏览器存储不可用';
       announce('无法保存进度，请检查浏览器存储权限。');
     }
+
+    function saveActiveBattle() {
+      if (mode !== 'battle' && mode !== 'question' && mode !== 'questionResult') return;
+      save.activeBattle = {
+        bossIds: battleBosses.slice(),
+        knowledge: knowledge,
+        player: { x: player.x, y: player.y, facing: player.facing },
+        enemies: enemies.map(function (enemy) {
+          return {
+            id: enemy.id,
+            kind: enemy.kind,
+            name: enemy.name,
+            title: enemy.title,
+            color: enemy.color,
+            x: enemy.x,
+            y: enemy.y,
+            hp: enemy.hp,
+            maxHp: enemy.maxHp,
+            attacks: enemy.attacks || 0,
+            alive: enemy.alive !== false
+          };
+        }),
+        battleLog: battleLog.map(function (entry) { return entry; }),
+        shield: buildingBuffs.shield,
+        exposed: buildingBuffs.exposed
+      };
+      saveProgress();
+    }
+
+    function clearActiveBattle() {
+      save.activeBattle = null;
+      saveProgress();
+    }
+
+    function restoreActiveBattle() {
+      var stored = save.activeBattle;
+      if (!stored || !Array.isArray(stored.bossIds) || !stored.bossIds.length) return false;
+      var validIds = stored.bossIds.filter(function (id) {
+        return BOSSES.some(function (boss) { return boss.id === id; });
+      });
+      if (!validIds.length) return false;
+      scene = 'arena';
+      battleBosses = validIds;
+      knowledge = Number.isInteger(stored.knowledge) ? stored.knowledge : (isEasyMode() ? 5 : 0);
+      player = stored.player && Number.isInteger(stored.player.x) && Number.isInteger(stored.player.y)
+        ? stored.player
+        : { x: 2, y: 7, facing: 'right' };
+      buildingBuffs = { shield: stored.shield || 0, exposed: stored.exposed || 0 };
+      battleLog = Array.isArray(stored.battleLog) ? stored.battleLog : [];
+      createArenaMap();
+      traps = [
+        { x: 4, y: 4, label: '薄冰' }, { x: 8, y: 7, label: '裂隙' },
+        { x: 12, y: 10, label: '毒雾' }, { x: 18, y: 3, label: '薄冰' },
+        { x: 19, y: 11, label: '裂隙' }, { x: 8, y: 3, label: '毒雾' },
+        { x: 9, y: 2, label: '薄冰' }, { x: 12, y: 6, label: '裂隙' },
+        { x: 3, y: 10, label: '毒雾' }
+      ];
+      portals = [
+        { x: 3, y: 12, toX: 18, toY: 2 },
+        { x: 18, y: 2, toX: 3, toY: 12 }
+      ];
+      enemies = Array.isArray(stored.enemies) ? stored.enemies.map(function (enemy) {
+        var now = performance.now();
+        return {
+          id: enemy.id,
+          kind: enemy.kind,
+          name: enemy.name,
+          title: enemy.title,
+          color: enemy.color,
+          x: enemy.x,
+          y: enemy.y,
+          hp: enemy.hp,
+          maxHp: enemy.maxHp,
+          attacks: enemy.attacks || 0,
+          alive: enemy.alive !== false,
+          nextMove: now + 1500,
+          nextAttack: now + 4200,
+          attackEffect: null
+        };
+      }) : [];
+      setMode('battle');
+      updateSightLabel();
+      chapterTitle.textContent = battleBosses.length > 1
+        ? '三位知识之主'
+        : getBoss(battleBosses[0]).name;
+      updateHud();
+      draw();
+      announce('已恢复未完成的试炼。继续答题、移动或挥剑。');
+      return true;
+    }
   }
 
   function isEasyMode() {
@@ -170,6 +278,30 @@
   function updateDifficultyControl() {
     difficultyToggle.textContent = '当前难度：' + (isEasyMode() ? '轻松' : '标准') + '（点击切换）';
     difficultyToggle.setAttribute('aria-pressed', String(isEasyMode()));
+  }
+
+  function updateTaskNavigation() {
+    if (!taskNavigation) return;
+    taskNavigation.textContent = '';
+    if (save.comprehensiveDefeated) {
+      taskNavigation.appendChild(element('p', 'task-current', '主线已完成：雾村黎明'));
+    } else if (save.defeated.length === BOSSES.length) {
+      taskNavigation.appendChild(element('p', 'task-current', '当前任务：完成综合试炼'));
+    } else {
+      var remaining = BOSSES.filter(function (boss) { return !save.defeated.includes(boss.id); });
+      if (remaining.length) {
+        taskNavigation.appendChild(element('p', 'task-current',
+          '当前任务：击败 ' + remaining[0].name + '（' + remaining[0].title + '）'));
+      }
+    }
+    BOSSES.forEach(function (boss) {
+      var done = save.defeated.includes(boss.id);
+      taskNavigation.appendChild(element('p', done ? 'task-done' : 'task-pending',
+        (done ? '已完成：' : '未完成：') + boss.title));
+    });
+    if (continueBattleAction) {
+      continueBattleAction.hidden = !save.activeBattle || mode === 'battle';
+    }
   }
 
   function toggleDifficulty() {
@@ -553,6 +685,8 @@
   function finishTutorial() {
     tutorialQuestion = null;
     tutorialStage = null;
+    save.tutorialComplete = true;
+    saveProgress();
     setMode('village');
     announce('引导完成。阿砚、伊芙、奥伦和米拉都在村庄等你交谈。');
   }
@@ -827,6 +961,7 @@
     setMode('battle');
     updateSightLabel();
     chapterTitle.textContent = bossIds.length > 1 ? '三位知识之主' : getBoss(bossIds[0]).name;
+    saveActiveBattle();
     announce('试炼开始 · ' + (isEasyMode() ? '轻松模式：初始 5 点知识，答对 +2。' : '标准模式：知识从 0 开始。') +
       ' 按 Q 答题；攻击代价与敌人生命显示在状态栏。');
     updateHud();
@@ -842,6 +977,7 @@
     hudName.textContent = save.surname || '—';
     knowledgeCount.textContent = String(knowledge);
     bossProgress.textContent = save.defeated.length + ' / 3';
+    updateTaskNavigation();
     updateDifficultyControl();
     var comprehensiveUnlocked = save.defeated.length === BOSSES.length;
     comprehensivePracticeLink.setAttribute('aria-disabled', String(!comprehensiveUnlocked));
@@ -882,6 +1018,7 @@
     }
     player.x = nx;
     player.y = ny;
+    if (mode === 'battle') saveActiveBattle();
     var portal = portals.filter(function (item) { return item.x === nx && item.y === ny; })[0];
     if (portal && !blocked(portal.toX, portal.toY) && !enemyAt(portal.toX, portal.toY)) {
       player.x = portal.toX;
@@ -901,6 +1038,7 @@
     }
     activateBuildingEffect(player.x, player.y);
     updateHud();
+    if (mode === 'battle') saveActiveBattle();
     draw();
     if (scene === 'village' && tutorialStage === 'move' && player.x === 3 && player.y === 7) {
       continueTutorialAfterMove();
@@ -939,6 +1077,7 @@
     });
     announce('挥剑斩出扩展剑弧，消耗 1 点知识。');
     updateHud();
+    saveActiveBattle();
     draw();
   }
 
@@ -1028,6 +1167,7 @@
       failBattle('答错使知识点跌破了零，迷雾吞没了你的意识。');
       return;
     }
+    saveActiveBattle();
     var card = openOverlay('questionResult', correct ? '判断正确' : '再辨一辨', feedback);
     card.appendChild(element('p', 'question-sentence', question.sent));
     if (question.translation) card.appendChild(element('p', 'question-translation', question.translation));
@@ -1168,6 +1308,7 @@
     activeQuestion = null;
     battlePauseAt = null;
     knowledge = 0;
+    clearActiveBattle();
     updateHud();
     announce(message);
     var retryIds = battleBosses.slice();
@@ -1191,6 +1332,7 @@
       if (!save.defeated.includes(id)) save.defeated.push(id);
     });
     if (battleBosses.length === BOSSES.length) save.comprehensiveDefeated = true;
+    clearActiveBattle();
     saveProgress();
     updateSightLabel();
     showBattleReview('胜利 · 试炼复盘', afterBattle);
@@ -1269,6 +1411,7 @@
     if (mode !== 'battle' && mode !== 'question' && mode !== 'questionResult') return;
     activeQuestion = null;
     battlePauseAt = null;
+    saveActiveBattle();
     showBattleReview('离开战场 · 本局解析', function () {
       village();
       announce('你离开了战场。未击败的知识之主仍在迷宫中。');
@@ -1346,7 +1489,7 @@
       announce('无法清除存档，请检查浏览器存储权限。');
       return;
     }
-    save = { surname: '', defeated: [], bossDefeats: 0, comprehensiveDefeated: false, difficulty: 'standard' };
+    save = defaultSave();
     knowledge = 0;
     enemies = [];
     battleBosses = [];
@@ -1827,6 +1970,8 @@
     save.defeated = [];
     save.bossDefeats = 0;
     save.comprehensiveDefeated = false;
+    save.tutorialComplete = false;
+    save.activeBattle = null;
     save.difficulty = nameForm.querySelector('input[name="difficulty"]:checked').value;
     saveProgress();
     intro.hidden = true;
