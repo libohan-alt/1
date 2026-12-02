@@ -108,6 +108,8 @@
   var lastPlayerAttack = 0;
   var battlePauseAt = null;
   var lastBattleUpdate = 0;
+  var animationFrameId = null;
+  var visibilityPausedAt = null;
   var heldMovement = null;
   var movementRepeatTimer = null;
   var viewportWidth = window.innerWidth;
@@ -1350,6 +1352,7 @@
     battleBosses = [];
     intro.hidden = false;
     adventure.hidden = true;
+    stopAnimationLoop();
     overlay.hidden = true;
     overlay.textContent = '';
     mode = 'intro';
@@ -1622,14 +1625,54 @@
     };
   });
 
+  function shouldRunAnimation() {
+    return !adventure.hidden && document.visibilityState !== 'hidden';
+  }
+
+  function startAnimationLoop() {
+    if (animationFrameId === null && shouldRunAnimation()) {
+      animationFrameId = window.requestAnimationFrame(tick);
+    }
+  }
+
+  function stopAnimationLoop() {
+    if (animationFrameId === null) return;
+    window.cancelAnimationFrame(animationFrameId);
+    animationFrameId = null;
+  }
+
+  function pauseAnimationForHiddenPage() {
+    if (document.visibilityState === 'hidden') {
+      if (visibilityPausedAt === null) visibilityPausedAt = performance.now();
+      stopAnimationLoop();
+      return;
+    }
+    if (visibilityPausedAt !== null) {
+      var pausedFor = performance.now() - visibilityPausedAt;
+      lastBattleUpdate += pausedFor;
+      if (runner) runner.nextStep += pausedFor;
+      enemies.forEach(function (enemy) {
+        enemy.nextMove += pausedFor;
+        if (enemy.nextAttack !== undefined) enemy.nextAttack += pausedFor;
+        if (enemy.attackEffect) enemy.attackEffect.started += pausedFor;
+      });
+      swordEffects.forEach(function (effect) { effect.started += pausedFor; });
+      if (battlePauseAt !== null) battlePauseAt += pausedFor;
+      visibilityPausedAt = null;
+    }
+    startAnimationLoop();
+  }
+
   function tick(timestamp) {
+    animationFrameId = null;
+    if (!shouldRunAnimation()) return;
     updateRunner(timestamp);
     if (timestamp - lastBattleUpdate >= 50) {
       lastBattleUpdate = timestamp;
       updateBattle(timestamp);
     }
     draw();
-    window.requestAnimationFrame(tick);
+    startAnimationLoop();
   }
 
   function stopHeldMovement() {
@@ -1789,6 +1832,7 @@
     intro.hidden = true;
     adventure.hidden = false;
     startVillageStory();
+    startAnimationLoop();
   });
 
   document.getElementById('reset-game').addEventListener('click', resetAdventure);
@@ -1822,6 +1866,7 @@
   if (window.visualViewport) {
     window.visualViewport.addEventListener('resize', resizeCanvas);
   }
+  document.addEventListener('visibilitychange', pauseAnimationForHiddenPage);
   resizeCanvas();
 
   if (save.surname) {
@@ -1834,5 +1879,5 @@
     intro.hidden = false;
     adventure.hidden = true;
   }
-  window.requestAnimationFrame(tick);
+  startAnimationLoop();
 })();

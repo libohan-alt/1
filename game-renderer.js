@@ -29,6 +29,8 @@
     var tileScale;
     var closestNpc;
     var hasClearedFog;
+    var staticCanvas = null;
+    var staticMapKey = '';
   
     function syncFrame() {
       var frame = getFrame();
@@ -95,12 +97,17 @@
       ctx.translate(viewportWidth / 2, viewportHeight / 2);
       ctx.scale(tileScale, tileScale);
       ctx.translate(-(player.x + 0.5) * TILE, -(player.y + 0.5) * TILE);
-      drawFloor();
-      drawWalls();
-      drawBuildings();
+      if (ensureStaticMap()) ctx.drawImage(staticCanvas, 0, 0);
+      else {
+        drawFloor();
+        drawWalls();
+        drawBuildings();
+        if (scene === 'arena') {
+          traps.forEach(drawTrap);
+          portals.forEach(drawPortal);
+        }
+      }
       if (scene === 'arena') {
-        traps.forEach(drawTrap);
-        portals.forEach(drawPortal);
         enemies.forEach(function (enemy) {
           if (enemy.attackEffect) drawSwordEffect(enemy.attackEffect, performance.now());
         });
@@ -122,6 +129,47 @@
       }
       ctx.restore();
       drawFog();
+    }
+
+    function ensureStaticMap() {
+      if (!staticCanvas) {
+        staticCanvas = document.createElement('canvas');
+      }
+      if (typeof staticCanvas.getContext !== 'function') {
+        staticCanvas = null;
+        return false;
+      }
+      if (staticCanvas.width !== COLS * TILE) staticCanvas.width = COLS * TILE;
+      if (staticCanvas.height !== ROWS * TILE) staticCanvas.height = ROWS * TILE;
+      var mapKey = JSON.stringify([
+        COLS, ROWS, TILE, scene,
+        Array.from(walls),
+        buildings.map(function (building) {
+          return [building.x, building.y, building.width, building.height,
+            building.style, building.name];
+        }),
+        scene === 'arena' ? traps.map(function (trap) { return [trap.x, trap.y]; }) : [],
+        scene === 'arena' ? portals.map(function (portal) { return [portal.x, portal.y]; }) : []
+      ]);
+      if (mapKey === staticMapKey) return Boolean(staticCanvas.getContext('2d'));
+      var mapContext = staticCanvas.getContext('2d');
+      if (!mapContext) return false;
+      var visibleContext = ctx;
+      ctx = mapContext;
+      try {
+        ctx.clearRect(0, 0, staticCanvas.width, staticCanvas.height);
+        drawFloor();
+        drawWalls();
+        drawBuildings();
+        if (scene === 'arena') {
+          traps.forEach(drawTrap);
+          portals.forEach(drawPortal);
+        }
+      } finally {
+        ctx = visibleContext;
+      }
+      staticMapKey = mapKey;
+      return true;
     }
   
     function drawMemorialStone() {

@@ -212,6 +212,13 @@ async function verify() {
     /global\.FogboundInput = \{ bind: bindGameInput \}/.test(gameInput) &&
     /game-renderer\.js/.test(pageHtml) && /game-input\.js/.test(pageHtml),
     'canvas rendering and gameplay input bindings should be isolated in their own modules');
+  assert(/function ensureStaticMap\(\)[\s\S]*JSON\.stringify\([\s\S]*Array\.from\(walls\)/.test(gameRenderer) &&
+    /ensureStaticMap\(\)\) ctx\.drawImage\(staticCanvas, 0, 0\)/.test(gameRenderer),
+    'unchanged map layers should be drawn from a cached offscreen canvas');
+  assert(/function shouldRunAnimation\(\)[\s\S]*!adventure\.hidden[\s\S]*visibilityState !== 'hidden'/.test(game) &&
+    /function pauseAnimationForHiddenPage\(\)[\s\S]*stopAnimationLoop\(\)[\s\S]*startAnimationLoop\(\)/.test(game) &&
+    /addEventListener\('visibilitychange', pauseAnimationForHiddenPage\)/.test(game),
+    'the animation loop should pause outside gameplay and while the document is hidden');
   assert(!/font-size:\s*(?:12|13|14)px/.test(gameCss),
     'small game interface text should use the readable responsive type scale');
   assert(bundleExtraCss.includes('.single-quiz-overlay') &&
@@ -221,6 +228,25 @@ async function verify() {
   renderRuntime.context.performance = { now: function () { return 100; } };
   new vm.Script(gameRenderer, { filename: 'game-renderer.js' }).runInContext(renderRuntime.context);
   var gradient = { addColorStop: function () {} };
+  var cachedMapFillCount = 0;
+  var cachedMapContext = new Proxy({}, {
+    get: function (target, key) {
+      if (key === 'createLinearGradient' || key === 'createRadialGradient') {
+        return function () { return gradient; };
+      }
+      if (key === 'fillRect') return function () { cachedMapFillCount++; };
+      return function () {};
+    },
+    set: function () { return true; }
+  });
+  var fakeCanvas = {
+    width: 0,
+    height: 0,
+    getContext: function () { return cachedMapContext; }
+  };
+  renderRuntime.context.document.createElement = function (tagName) {
+    return tagName === 'canvas' ? fakeCanvas : new TestElement(tagName);
+  };
   var renderContext = new Proxy({}, {
     get: function (target, key) {
       if (key === 'createLinearGradient' || key === 'createRadialGradient') {
@@ -263,10 +289,17 @@ async function verify() {
   };
   var render = renderRuntime.context.FogboundRenderer.create(function () { return renderFrame; });
   render();
+  var firstMapFillCount = cachedMapFillCount;
+  assert(firstMapFillCount > 0, 'first render should populate the static map cache');
+  render();
+  assert.strictEqual(cachedMapFillCount, firstMapFillCount,
+    'unchanged consecutive frames should reuse the static map cache');
   fogCleared = false;
   render();
   renderFrame.scene = 'arena';
   render();
+  assert(cachedMapFillCount > firstMapFillCount,
+    'changing the scene should rebuild the static map cache');
   var inputRuntime = createRuntime('http://local.test/1/', directory);
   var inputListeners = {};
   inputRuntime.context.document.querySelectorAll = function () { return []; };
