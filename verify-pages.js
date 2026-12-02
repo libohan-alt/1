@@ -9,7 +9,10 @@ var root = path.resolve(directory, '..');
 var rootHtml = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 var pageHtml = fs.readFileSync(path.join(directory, 'index.html'), 'utf8');
 var game = fs.readFileSync(path.join(directory, 'game.js'), 'utf8');
+var gameInput = fs.readFileSync(path.join(directory, 'game-input.js'), 'utf8');
+var gameRenderer = fs.readFileSync(path.join(directory, 'game-renderer.js'), 'utf8');
 var gameCss = fs.readFileSync(path.join(directory, 'game.css'), 'utf8');
+var bundleExtraCss = fs.readFileSync(path.join(directory, 'bundle-extra.css'), 'utf8');
 var quizMini = fs.readFileSync(path.join(directory, 'quiz-mini.js'), 'utf8');
 var quizUi = fs.readFileSync(path.join(directory, 'quiz-ui.js'), 'utf8');
 var engine = fs.readFileSync(path.join(directory, 'engine.js'), 'utf8');
@@ -20,6 +23,8 @@ var bundleFiles = [
   'data-c1.js',
   'data-c2.js',
   'data-c3.js',
+  'game-renderer.js',
+  'game-input.js',
   'game.js',
   'quiz-ui.js',
   'quiz-mini.js'
@@ -163,19 +168,36 @@ async function verify() {
     rootHtml.includes('@keyframes dialogue-exit') &&
     rootHtml.includes('@keyframes dialogue-enter'),
     'both page variants should animate dialogue panels out and in');
+  assert(pageHtml.includes('class="story-background"') &&
+    rootHtml.includes('class="story-background"') &&
+    !/class="story-background"\s+open/.test(pageHtml) &&
+    !/class="story-background"\s+open/.test(rootHtml) &&
+    /story-background\[open\] summary::after/.test(gameCss) &&
+    game.includes('你是循着求救的灯火而来的旅人'),
+    'both page variants should keep the story background collapsed behind its toggle');
+  assert(/--ui-text-base:\s*clamp\([^;]*vmin/.test(gameCss) &&
+    /--ui-control-height:\s*clamp\([^;]*vmin/.test(gameCss) &&
+    /image-rendering:\s*auto/.test(gameCss) &&
+    /--ui-text-base:\s*clamp\([^;]*vmin/.test(rootHtml),
+    'non-grid interface sizing should respond to viewport dimensions in both page variants');
+  assert(/function handleGameTouchMove\(event\)[\s\S]*closest\('\.overlay-card, \.help-card, \.quick-menu-panel'\)[\s\S]*event\.preventDefault\(\)/.test(gameInput) &&
+    /addEventListener\('touchmove', handleGameTouchMove, \{ passive: false \}\)/.test(gameInput) &&
+    /FogboundInput\.bind/.test(game) &&
+    gameCss.includes('overscroll-behavior: contain'),
+    'gameplay touch scrolling should be blocked while scrollable panels remain usable');
   assert(/event\.ctrlKey && event\.shiftKey/.test(game) &&
     /codeName === 'F2'[\s\S]*codeName === 'F3'[\s\S]*codeName === 'F4'[\s\S]*jumpToEnding\(\)/.test(game) &&
     /save\.defeated = BOSSES\.map/.test(game) &&
     /save\.comprehensiveDefeated = true/.test(game),
     'debug shortcuts should save post-boss progress and enter the completed ending');
   assert(/function hasClearedFog\(\)[\s\S]*BOSSES\.every/.test(game) &&
-    /function drawFog\(\) \{\s*if \(hasClearedFog\(\)\) return;/.test(game) &&
+    /function drawFog\(\) \{\s*if \(hasClearedFog\(\)\) return;/.test(gameRenderer) &&
     /迷雾已散/.test(game),
     'fog should be removed and its status updated after all three individual bosses are defeated');
   assert(/if \(hasClearedFog\(\)\) walls\.add\(key\(2, 5\)\)/.test(game) &&
-    /if \(hasClearedFog\(\)\) drawMemorialStone\(\)/.test(game) &&
-    /function drawMemorialStone\(\)/.test(game) &&
-    /if \(save\.comprehensiveDefeated\) \{\s*ctx\.fillStyle = '#e6dfc3'[\s\S]*save\.surname/.test(game) &&
+    /if \(hasClearedFog\(\)\) drawMemorialStone\(\)/.test(gameRenderer) &&
+    /function drawMemorialStone\(\)/.test(gameRenderer) &&
+    /if \(save\.comprehensiveDefeated\) \{\s*ctx\.fillStyle = '#e6dfc3'[\s\S]*save\.surname/.test(gameRenderer) &&
     /村庄出生点附近已立起纪念石碑/.test(game),
     'an uninscribed memorial should appear after individual bosses and receive the surname only after the final battle');
   assert(/button\('回村看看', 'primary-button', returnToVillage\)/.test(game) &&
@@ -185,6 +207,107 @@ async function verify() {
     /addBuilding\(18, 2, 2, 2, 'temple', null, '庙宇'\)/.test(game) &&
     gameCss.includes('.epilogue-actions') && rootHtml.includes('.epilogue-actions'),
     'ending should offer a return-to-village action and landmarks should be visible in the village');
+  assert(/FogboundRenderer\.create/.test(game) &&
+    /global\.FogboundRenderer/.test(gameRenderer) &&
+    /global\.FogboundInput = \{ bind: bindGameInput \}/.test(gameInput) &&
+    /game-renderer\.js/.test(pageHtml) && /game-input\.js/.test(pageHtml),
+    'canvas rendering and gameplay input bindings should be isolated in their own modules');
+  assert(!/font-size:\s*(?:12|13|14)px/.test(gameCss),
+    'small game interface text should use the readable responsive type scale');
+  assert(bundleExtraCss.includes('.single-quiz-overlay') &&
+    rootHtml.includes('.single-quiz-overlay'),
+    'standalone quiz styles should remain available in the generated bundle');
+  var renderRuntime = createRuntime('http://local.test/1/', directory);
+  renderRuntime.context.performance = { now: function () { return 100; } };
+  new vm.Script(gameRenderer, { filename: 'game-renderer.js' }).runInContext(renderRuntime.context);
+  var gradient = { addColorStop: function () {} };
+  var renderContext = new Proxy({}, {
+    get: function (target, key) {
+      if (key === 'createLinearGradient' || key === 'createRadialGradient') {
+        return function () { return gradient; };
+      }
+      return function () {};
+    },
+    set: function () { return true; }
+  });
+  var fogCleared = true;
+  var renderFrame = {
+    ctx: renderContext,
+    TILE: 40,
+    COLS: 22,
+    ROWS: 15,
+    BASE_FOG_RADIUS: 4,
+    FOG_RADIUS_PER_BOSS: .75,
+    DIRECTIONS: { up: { x: 0, y: -1 }, down: { x: 0, y: 1 }, left: { x: -1, y: 0 }, right: { x: 1, y: 0 } },
+    VILLAGE_NPCS: [{ x: 3, y: 7, name: '村民', color: '#ccc' }],
+    scene: 'village',
+    player: { x: 2, y: 7, facing: 'right' },
+    enemies: [{ x: 5, y: 5, color: '#a44', alive: true, hp: 3, maxHp: 5, kind: 'boss', name: '试炼者' }],
+    traps: [],
+    portals: [],
+    walls: new Set(),
+    buildings: [{ x: 2, y: 3, width: 2, height: 2, style: 'ruin',
+      effect: { kind: 'blessing', x: 2, y: 3, icon: '+' } }],
+    usedBuildingEffects: new Set(),
+    villageBlessingClaimed: false,
+    runner: null,
+    save: { comprehensiveDefeated: true, surname: '雾', bossDefeats: 3 },
+    swordEffects: [],
+    mode: 'village',
+    viewportWidth: 400,
+    viewportHeight: 700,
+    pixelRatio: 1,
+    tileScale: 1,
+    closestNpc: function () { return null; },
+    hasClearedFog: function () { return fogCleared; }
+  };
+  var render = renderRuntime.context.FogboundRenderer.create(function () { return renderFrame; });
+  render();
+  fogCleared = false;
+  render();
+  renderFrame.scene = 'arena';
+  render();
+  var inputRuntime = createRuntime('http://local.test/1/', directory);
+  var inputListeners = {};
+  inputRuntime.context.document.querySelectorAll = function () { return []; };
+  inputRuntime.context.document.addEventListener = function (name, listener) {
+    inputListeners[name] = listener;
+  };
+  inputRuntime.context.addEventListener = function (name, listener) {
+    inputListeners['window:' + name] = listener;
+  };
+  new vm.Script(gameInput, { filename: 'game-input.js' }).runInContext(inputRuntime.context);
+  var gameplayActive = { hidden: false };
+  var keyHandler = function () {};
+  inputRuntime.context.FogboundInput.bind({
+    adventure: gameplayActive,
+    handleKey: keyHandler,
+    movePlayer: function () {},
+    startHeldMovement: function () {},
+    stopHeldMovement: function () {},
+    getHeldMovement: function () { return null; }
+  });
+  assert.strictEqual(inputListeners.keydown, keyHandler,
+    'input module should bind the core keyboard action callback');
+  var blockedTouch = false;
+  inputListeners.touchstart({ touches: [{ clientY: 100 }] });
+  inputListeners.touchmove({
+    cancelable: true,
+    touches: [{ clientY: 90 }],
+    target: { closest: function () { return null; } },
+    preventDefault: function () { blockedTouch = true; }
+  });
+  assert(blockedTouch, 'gameplay touch movement should prevent page scrolling');
+  var scrollPanel = { scrollHeight: 200, clientHeight: 100, scrollTop: 0 };
+  var panelTouchBlocked = false;
+  inputListeners.touchstart({ touches: [{ clientY: 100 }] });
+  inputListeners.touchmove({
+    cancelable: true,
+    touches: [{ clientY: 90 }],
+    target: { closest: function () { return scrollPanel; } },
+    preventDefault: function () { panelTouchBlocked = true; }
+  });
+  assert(!panelTouchBlocked, 'scrollable overlay content should remain scrollable');
 
   var gameIds = Array.from(game.matchAll(/getElementById\(['"]([^'"]+)['"]\)/g))
     .map(function (match) { return match[1]; });
@@ -354,7 +477,7 @@ async function verify() {
   assert.deepStrictEqual(rootRuntime.scripts, [],
     'root page should run without requesting any external category files');
 
-  console.log('Verified standalone root bundle, deferred category generation, web lazy loading, 1000+ unique translated questions, and balanced sampling.');
+  console.log('Verified generated scripts/styles, isolated renderer and input modules, gameplay scrolling, deferred category generation, and balanced question banks.');
 }
 
 verify().catch(function (error) {
