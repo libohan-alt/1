@@ -4,22 +4,12 @@ var fs = require('fs');
 var path = require('path');
 
 var directory = __dirname;
+var sources = require('./sources.js');
 var output = path.resolve(directory, '..', 'index.html');
 var startMarker = '<!-- BUNDLE_SCRIPTS_START -->';
 var endMarker = '<!-- BUNDLE_SCRIPTS_END -->';
-var stylesheets = ['game.css', 'quiz.css', 'bundle-extra.css'];
-var files = [
-  'engine.js',
-  'data.js',
-  'data-c1.js',
-  'data-c2.js',
-  'data-c3.js',
-  'game-renderer.js',
-  'game-input.js',
-  'game.js',
-  'quiz-ui.js',
-  'quiz-mini.js'
-];
+var stylesheets = sources.styles;
+var files = sources.scripts;
 
 function createStylesheet() {
   return stylesheets.map(function (file) {

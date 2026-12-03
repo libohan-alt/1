@@ -11,7 +11,7 @@ body {
     justify-content: center;
     align-items: center;
     color: #f5f5f5;
-    font-family: system-ui, "Microsoft YaHei", sans-serif;
+    font-family: system-ui, "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
 }
 
 body.quiz-practice-mode {
@@ -89,7 +89,7 @@ body.quiz-review-mode {
 .quiz-active .quiz-sentence {
     margin: 0 0 30px;
     color: #fff;
-    font-family: "华文楷体", "STXingkai", cursive;
+    font-family: system-ui, "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
     font-size: clamp(28px, 5vw, 46px);
     line-height: 1.65;
     overflow-wrap: anywhere;

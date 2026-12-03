@@ -27,10 +27,16 @@
     var viewportHeight;
     var pixelRatio;
     var tileScale;
-    var closestNpc;
+    var difficulty;
+    var is3DMode;
+    var cameraYaw;
+    var cameraPitch;
+    var closestInteractionTarget;
     var hasClearedFog;
     var staticCanvas = null;
     var staticMapKey = '';
+    var firstPersonRenderer = global.FogboundFirstPersonRenderer.create();
+    var paint = global.FogboundRendererPaint;
   
     function syncFrame() {
       var frame = getFrame();
@@ -59,38 +65,22 @@
       viewportHeight = frame.viewportHeight;
       pixelRatio = frame.pixelRatio;
       tileScale = frame.tileScale;
-      closestNpc = frame.closestNpc;
+      difficulty = frame.difficulty;
+      is3DMode = frame.is3DMode;
+      cameraYaw = frame.cameraYaw;
+      cameraPitch = frame.cameraPitch;
+      closestInteractionTarget = frame.closestInteractionTarget;
       hasClearedFog = frame.hasClearedFog;
-    }
-  
-    function drawBuildingEffects() {
-      buildings.forEach(function (building) {
-        var effect = building.effect;
-        if (!effect || (effect.kind === 'blessing' && villageBlessingClaimed) ||
-            (effect.kind !== 'blessing' && usedBuildingEffects.has(effect.name))) return;
-        var x = (effect.x + 0.5) * TILE;
-        var y = (effect.y + 0.5) * TILE;
-        ctx.save();
-        ctx.fillStyle = effect.kind === 'exposed' ? 'rgba(177, 82, 86, .22)' : 'rgba(118, 177, 185, .2)';
-        ctx.beginPath();
-        ctx.arc(x, y, 13, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = effect.kind === 'exposed' ? '#c87878' : '#9bc4c8';
-        ctx.lineWidth = 2;
-        ctx.stroke();
-        ctx.fillStyle = effect.kind === 'exposed' ? '#e5a19b' : '#d4e4dc';
-        ctx.font = 'bold 16px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(effect.icon, x, y);
-        ctx.restore();
-      });
     }
   
     function drawWorld() {
       if (!ctx) return;
       ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
       ctx.clearRect(0, 0, viewportWidth, viewportHeight);
+      if (is3DMode) {
+        drawFirstPerson();
+        return;
+      }
       ctx.fillStyle = '#0a0f14';
       ctx.fillRect(0, 0, viewportWidth, viewportHeight);
       ctx.save();
@@ -99,36 +89,48 @@
       ctx.translate(-(player.x + 0.5) * TILE, -(player.y + 0.5) * TILE);
       if (ensureStaticMap()) ctx.drawImage(staticCanvas, 0, 0);
       else {
-        drawFloor();
-        drawWalls();
-        drawBuildings();
+        paint.drawFloor(ctx, scene, COLS, ROWS, TILE);
+        paint.drawWalls(ctx, scene, walls, TILE);
         if (scene === 'arena') {
-          traps.forEach(drawTrap);
-          portals.forEach(drawPortal);
+          traps.forEach(function (trap) { paint.drawTrap(ctx, TILE, trap); });
+          portals.forEach(function (portal) { paint.drawPortal(ctx, TILE, portal); });
         }
       }
+      drawBuildings();
       if (scene === 'arena') {
         enemies.forEach(function (enemy) {
-          if (enemy.attackEffect) drawSwordEffect(enemy.attackEffect, performance.now());
+          if (enemy.attackEffect) paint.drawSwordEffect(ctx, TILE, DIRECTIONS, enemy.attackEffect, performance.now());
         });
-        swordEffects.forEach(function (effect) { drawSwordEffect(effect, performance.now()); });
-        enemies.forEach(drawEnemy);
+        swordEffects.forEach(function (effect) { paint.drawSwordEffect(ctx, TILE, DIRECTIONS, effect, performance.now()); });
+        enemies.forEach(function (enemy) { paint.drawEnemy(ctx, TILE, tileScale, enemy); });
       } else {
         if (hasClearedFog()) drawMemorialStone();
-        VILLAGE_NPCS.forEach(drawNpc);
-        if (runner) drawRunner();
+        VILLAGE_NPCS.forEach(function (npc) { paint.drawNpc(ctx, TILE, tileScale, npc); });
+        if (runner) paint.drawRunner(ctx, TILE, tileScale, runner);
       }
-      drawBuildingEffects();
-      drawPlayer();
-      var nearby = mode === 'village' ? closestNpc() : null;
+      paint.drawBuildingEffects(ctx, TILE, buildings, usedBuildingEffects, villageBlessingClaimed);
+      paint.drawPlayer(ctx, TILE, DIRECTIONS, player);
+      var nearby = mode === 'village' ? closestInteractionTarget() : null;
       if (nearby) {
-        ctx.fillStyle = 'rgba(207, 220, 226, .9)';
+        ctx.fillStyle = 'rgba(245, 225, 180, .96)';
+        ctx.strokeStyle = 'rgba(35, 23, 14, .9)';
+        ctx.lineWidth = 3 / tileScale;
         ctx.font = (12 / tileScale) + 'px "KaiTi", "楷体", "Noto Sans SC", sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText('E · 交谈', (player.x + 0.5) * TILE, (player.y - 0.55) * TILE);
+        var prompt = 'E · ' + (nearby.type === 'npc' ? '交谈' : '进入 ' + nearby.name);
+        ctx.strokeText(prompt, (player.x + 0.5) * TILE, (player.y - 0.55) * TILE);
+        ctx.fillText(prompt, (player.x + 0.5) * TILE, (player.y - 0.55) * TILE);
       }
       ctx.restore();
       drawFog();
+    }
+
+    function castRay(angle) {
+      return paint.castRay(player, COLS, ROWS, walls, buildings, angle);
+    }
+
+    function drawFirstPerson() {
+      firstPersonRenderer.draw(getFrame(), castRay);
     }
 
     function ensureStaticMap() {
@@ -158,12 +160,11 @@
       ctx = mapContext;
       try {
         ctx.clearRect(0, 0, staticCanvas.width, staticCanvas.height);
-        drawFloor();
-        drawWalls();
-        drawBuildings();
+        paint.drawFloor(ctx, scene, COLS, ROWS, TILE);
+        paint.drawWalls(ctx, scene, walls, TILE);
         if (scene === 'arena') {
-          traps.forEach(drawTrap);
-          portals.forEach(drawPortal);
+          traps.forEach(function (trap) { paint.drawTrap(ctx, TILE, trap); });
+          portals.forEach(function (portal) { paint.drawPortal(ctx, TILE, portal); });
         }
       } finally {
         ctx = visibleContext;
@@ -260,38 +261,6 @@
       fog.addColorStop(1, 'rgba(3, 6, 10, 1)');
       ctx.fillStyle = fog;
       ctx.fillRect(0, 0, viewportWidth, viewportHeight);
-    }
-  
-    function drawFloor() {
-      for (var y = 0; y < ROWS; y++) {
-        for (var x = 0; x < COLS; x++) {
-          var shade = ((x * 17 + y * 31) % 4) * 2;
-          ctx.fillStyle = scene === 'arena'
-            ? 'rgb(' + (19 + shade) + ',' + (27 + shade) + ',' + (33 + shade) + ')'
-            : 'rgb(' + (24 + shade) + ',' + (34 + shade) + ',' + (40 + shade) + ')';
-          ctx.fillRect(x * TILE, y * TILE, TILE, TILE);
-          ctx.strokeStyle = 'rgba(151, 174, 184, .045)';
-          ctx.strokeRect(x * TILE + 1, y * TILE + 1, TILE - 2, TILE - 2);
-          if ((x * 7 + y * 11) % 19 === 0) {
-            ctx.fillStyle = 'rgba(196, 209, 211, .08)';
-            ctx.fillRect(x * TILE + 8, y * TILE + 27, 2, 2);
-          }
-        }
-      }
-    }
-  
-    function drawWalls() {
-      walls.forEach(function (position) {
-        var parts = position.split(',');
-        var x = Number(parts[0]) * TILE;
-        var y = Number(parts[1]) * TILE;
-        ctx.fillStyle = scene === 'arena' ? '#11171d' : '#182127';
-        ctx.fillRect(x, y, TILE, TILE);
-        ctx.fillStyle = 'rgba(167, 184, 192, .08)';
-        ctx.fillRect(x + 3, y + 3, TILE - 6, 3);
-        ctx.strokeStyle = 'rgba(0, 0, 0, .45)';
-        ctx.strokeRect(x + 1, y + 1, TILE - 2, TILE - 2);
-      });
     }
   
     function drawBuildings() {
@@ -397,165 +366,16 @@
         }
         if (building.name) {
           ctx.fillStyle = '#e0d3ae';
-          ctx.font = 'bold 9px "KaiTi", "楷体", serif';
+          ctx.font = 'bold 12px system-ui, "Microsoft YaHei UI", sans-serif';
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
-          ctx.shadowColor = 'rgba(0, 0, 0, .8)';
-          ctx.shadowBlur = 2;
+          ctx.strokeStyle = 'rgba(20, 15, 11, .95)';
+          ctx.lineWidth = 3;
+          ctx.strokeText(building.name, x + width / 2, y + height - 7);
           ctx.fillText(building.name, x + width / 2, y + height - 7);
         }
         ctx.restore();
       });
-    }
-  
-    function drawTrap(trap) {
-      var cx = (trap.x + 0.5) * TILE;
-      var cy = (trap.y + 0.5) * TILE;
-      ctx.fillStyle = 'rgba(130, 48, 57, .42)';
-      ctx.beginPath();
-      ctx.arc(cx, cy, 15, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(198, 111, 112, .68)';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(cx - 8, cy - 5);
-      ctx.lineTo(cx + 7, cy + 6);
-      ctx.moveTo(cx + 7, cy - 7);
-      ctx.lineTo(cx - 6, cy + 8);
-      ctx.stroke();
-    }
-  
-    function drawPortal(portal) {
-      var cx = (portal.x + 0.5) * TILE;
-      var cy = (portal.y + 0.5) * TILE;
-      ctx.strokeStyle = 'rgba(116, 182, 198, .78)';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.ellipse(cx, cy, 11, 16, 0, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.fillStyle = 'rgba(64, 120, 139, .2)';
-      ctx.fill();
-    }
-  
-    function drawNpc(npc) {
-      var cx = (npc.x + 0.5) * TILE;
-      var cy = (npc.y + 0.5) * TILE;
-      ctx.fillStyle = 'rgba(0, 0, 0, .34)';
-      ctx.beginPath();
-      ctx.ellipse(cx, cy + 9, 13, 6, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = npc.color;
-      ctx.beginPath();
-      ctx.arc(cx, cy - 3, 8, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#28333a';
-      ctx.beginPath();
-      ctx.moveTo(cx - 12, cy + 12);
-      ctx.lineTo(cx - 7, cy + 1);
-      ctx.lineTo(cx + 7, cy + 1);
-      ctx.lineTo(cx + 12, cy + 12);
-      ctx.closePath();
-      ctx.fill();
-      ctx.fillStyle = '#d7e0e1';
-      ctx.font = (11 / tileScale) + 'px "KaiTi", "楷体", "Noto Sans SC", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(npc.name, cx, cy + 27);
-    }
-  
-    function drawRunner() {
-      drawNpc({
-        x: runner.x,
-        y: runner.y,
-        name: '赶来的村民',
-        color: '#c18e68'
-      });
-    }
-  
-    function drawEnemy(enemy) {
-      if (!enemy.alive) return;
-      var cx = (enemy.x + 0.5) * TILE;
-      var cy = (enemy.y + 0.5) * TILE;
-      ctx.fillStyle = 'rgba(0, 0, 0, .45)';
-      ctx.beginPath();
-      ctx.ellipse(cx, cy + 10, 15, 7, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = enemy.color;
-      ctx.beginPath();
-      if (enemy.kind === 'boss') {
-        ctx.moveTo(cx, cy - 16);
-        ctx.lineTo(cx + 15, cy - 3);
-        ctx.lineTo(cx + 11, cy + 14);
-        ctx.lineTo(cx, cy + 18);
-        ctx.lineTo(cx - 11, cy + 14);
-        ctx.lineTo(cx - 15, cy - 3);
-        ctx.closePath();
-      } else {
-        ctx.arc(cx, cy, 10, 0, Math.PI * 2);
-      }
-      ctx.fill();
-      ctx.fillStyle = '#f2d6c6';
-      ctx.fillRect(cx - 5, cy - 4, 3, 3);
-      ctx.fillRect(cx + 3, cy - 4, 3, 3);
-      ctx.fillStyle = 'rgba(0, 0, 0, .58)';
-      ctx.fillRect(cx - 15, cy - 23, 30, 4);
-      ctx.fillStyle = enemy.kind === 'boss' ? '#b54e58' : '#bd885c';
-      ctx.fillRect(cx - 15, cy - 23, 30 * (enemy.hp / enemy.maxHp), 4);
-      if (enemy.kind === 'boss') {
-        ctx.fillStyle = 'rgba(233, 226, 218, .85)';
-        ctx.font = (10 / tileScale) + 'px "KaiTi", "楷体", "Noto Sans SC", sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(enemy.name, cx, cy - 27);
-      }
-    }
-  
-    function drawSwordEffect(effect, now) {
-      var progress = Math.max(0, Math.min(1, (now - effect.started) / effect.duration));
-      var radius = Math.max(3, effect.maxRadius * progress);
-      var centerX = (effect.x + 0.5) * TILE;
-      var centerY = (effect.y + 0.5) * TILE;
-      var direction = DIRECTIONS[effect.direction];
-      var angle = Math.atan2(direction.y, direction.x);
-      var halfArc = Math.PI / 3;
-      ctx.save();
-      ctx.globalAlpha = (1 - progress * 0.65) * 0.82;
-      ctx.fillStyle = effect.team === 'player' ? '#d9f3f5' : '#cf6466';
-      ctx.strokeStyle = effect.team === 'player' ? '#efffff' : '#ef8580';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(centerX, centerY);
-      ctx.arc(centerX, centerY, radius, angle - halfArc, angle + halfArc);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-      ctx.restore();
-    }
-  
-    function drawPlayer() {
-      var cx = (player.x + 0.5) * TILE;
-      var cy = (player.y + 0.5) * TILE;
-      ctx.fillStyle = 'rgba(0, 0, 0, .42)';
-      ctx.beginPath();
-      ctx.ellipse(cx, cy + 10, 14, 6, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#d8dfe0';
-      ctx.beginPath();
-      ctx.arc(cx, cy - 6, 8, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#54717b';
-      ctx.beginPath();
-      ctx.moveTo(cx - 10, cy + 13);
-      ctx.lineTo(cx - 8, cy - 1);
-      ctx.lineTo(cx + 8, cy - 1);
-      ctx.lineTo(cx + 10, cy + 13);
-      ctx.closePath();
-      ctx.fill();
-      var vector = DIRECTIONS[player.facing];
-      ctx.strokeStyle = '#d9e3e3';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(cx + vector.x * 8, cy + vector.y * 5);
-      ctx.lineTo(cx + vector.x * 18, cy + vector.y * 13);
-      ctx.stroke();
     }
   
     return function render() {

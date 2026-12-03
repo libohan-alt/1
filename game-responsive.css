@@ -1,0 +1,158 @@
+@media (max-width: 680px) {
+  body {
+    padding: 8px 10px;
+  }
+
+  .masthead {
+    margin-bottom: 8px;
+  }
+
+  .wordmark span {
+    display: block;
+    margin-top: 4px;
+    letter-spacing: .1em;
+  }
+
+  .intro-panel {
+    padding: clamp(18px, 5vw, 32px);
+  }
+
+  .intro-copy {
+    margin: 8px 0 16px;
+    font-size: var(--ui-text-sm);
+    line-height: 1.65;
+  }
+
+  .name-form label {
+    margin-bottom: 6px;
+  }
+
+  .name-row {
+    gap: 7px;
+  }
+
+  .name-row {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .name-row input {
+    width: 100%;
+    min-height: 40px;
+  }
+
+  .name-row .primary-button {
+    min-height: 40px;
+    padding: 8px 14px;
+  }
+
+  .game-heading {
+    align-items: center;
+    flex-direction: row;
+    gap: 8px;
+    margin-bottom: 5px;
+  }
+
+  .game-heading .eyebrow {
+    margin-bottom: 2px;
+    font-size: var(--ui-text-xs);
+  }
+
+  .game-heading h1 {
+    font-size: clamp(19px, 5vw, 26px);
+  }
+
+  .save-note {
+    display: none;
+  }
+
+  .enemy-status {
+    flex-basis: auto;
+  }
+
+  .game-overlay {
+    align-items: center;
+  }
+
+  .overlay-card {
+    width: min(94vw, 840px);
+    max-height: 100%;
+    margin: 0;
+  }
+
+  .touch-controls {
+    gap: 8px;
+  }
+
+  .controls-hint {
+    font-size: var(--ui-text-xs);
+  }
+}
+
+@media (max-height: 560px) {
+  body {
+    padding-top: 5px;
+    padding-bottom: 5px;
+  }
+
+  .masthead {
+    margin-bottom: 5px;
+    padding-bottom: 4px;
+  }
+
+  .masthead-actions .quiet-button {
+    min-height: 32px;
+    padding: 5px 8px;
+  }
+
+  .game-heading {
+    margin-bottom: 3px;
+  }
+
+  .hud {
+    margin-top: 3px;
+  }
+
+  .hud-item {
+    min-height: 27px;
+    padding: 4px 7px;
+  }
+
+  .touch-controls {
+    margin-top: 3px;
+  }
+
+  .direction-pad {
+    grid-template-columns: repeat(3, clamp(28px, 5vmin, 36px));
+    grid-template-rows: repeat(2, clamp(23px, 4vmin, 30px));
+  }
+
+  .action-pad button {
+    min-height: clamp(25px, 4vmin, 32px);
+    padding: clamp(2px, .5vmin, 5px) clamp(5px, .9vmin, 8px);
+  }
+
+  .controls-hint {
+    margin-top: 2px;
+    line-height: 1.25;
+  }
+
+  .practice-links {
+    margin-top: 3px;
+  }
+
+  .practice-links summary {
+    padding: 4px 0 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}

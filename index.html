@@ -7,6 +7,13 @@
   <meta name="description" content="英语王的村庄冒险：用知识与勇气驱散语法迷雾。">
   <title>英语王：雾村</title>
   <link rel="stylesheet" href="game.css">
+  <link rel="stylesheet" href="game-map.css">
+  <link rel="stylesheet" href="game-overlay.css">
+  <link rel="stylesheet" href="game-responsive.css">
+  <link rel="stylesheet" href="game-menu.css">
+  <link rel="stylesheet" href="game-typography.css">
+  <link rel="stylesheet" href="game-device.css">
+  <link rel="stylesheet" href="game-high-contrast.css">
 </head>
 <body>
   <main class="game-shell">
@@ -33,9 +40,11 @@
       <form id="name-form" class="name-form">
         <label for="surname">请留下你的姓氏，供故事末尾刻上石碑</label>
         <fieldset class="difficulty-options">
-          <legend>选择冒险难度</legend>
-          <label><input type="radio" name="difficulty" value="standard" checked> 标准：原有挑战规则</label>
+          <legend>选择冒险模式</legend>
+          <label><input type="radio" name="difficulty" value="standard" checked> 标准：原有挑战规则与俯视画面</label>
           <label><input type="radio" name="difficulty" value="easy"> 轻松：更多知识储备、更宽容的战斗节奏</label>
+          <label><input type="radio" name="difficulty" value="hard"> 困难：每关五位 boss（终局十五位），每位存活 boss 每分钟召来一只小怪</label>
+          <label><input type="radio" name="difficulty" value="3d"> 3D：第一人称实体迷宫，攻击可击退</label>
         </fieldset>
         <div class="name-row">
           <input id="surname" name="surname" type="text" maxlength="16" autocomplete="family-name" required>
@@ -46,7 +55,7 @@
 
     <section class="adventure" id="adventure" hidden aria-label="冒险游戏">
       <div class="game-frame">
-        <canvas id="world" width="880" height="600" tabindex="0" aria-label="俯视角冒险地图">
+        <canvas id="world" width="880" height="600" tabindex="0" aria-label="雾村冒险地图">
           你的浏览器不支持 Canvas，请使用下方的练习入口。
         </canvas>
         <p id="canvas-fallback" class="canvas-fallback" hidden>此浏览器无法显示冒险地图。你仍可使用下方的独立英语练习。</p>
@@ -77,10 +86,10 @@
             <div class="hud-item"><span class="hud-label">已击败</span><strong id="boss-progress">0 / 3</strong></div>
             <div class="hud-item enemy-status" id="enemy-status" hidden></div>
           </div>
-          <p class="event-log" id="event-log" aria-live="off">走近村民并按 E 交谈。</p>
-          <button id="read-map-status" class="quiet-button tutorial-replay" type="button" aria-label="重新朗读地图位置、附近人物和知识点">朗读地图与状态</button>
+          <p class="event-log" id="event-log" aria-live="off">走近村民或建筑并按 E 交谈或互动。</p>
+          <button id="read-map-status" class="quiet-button tutorial-replay" type="button" aria-label="重新朗读地图位置、附近人物或建筑和知识点">朗读地图与状态</button>
           <button id="tutorial-replay" class="quiet-button tutorial-replay" type="button">重看新手指引</button>
-          <button id="difficulty-toggle" class="quiet-button tutorial-replay" type="button">切换难度</button>
+          <button id="difficulty-toggle" class="quiet-button tutorial-replay" type="button">切换冒险模式</button>
           <button id="continue-battle-action" class="quiet-button tutorial-replay" type="button" hidden>继续未完成的试炼</button>
           <div id="task-navigation" class="task-navigation" aria-label="主线任务"></div>
         </div>
@@ -94,7 +103,7 @@
           <button type="button" data-move="right" aria-label="向右移动">→</button>
         </div>
         <div class="action-pad">
-          <button type="button" id="answer-action">答题 <kbd>Q</kbd></button>
+          <button type="button" id="answer-action">答题补充知识 <kbd>Q</kbd></button>
           <button type="button" id="attack-action">挥剑 <kbd>Space</kbd></button>
           <button type="button" id="interact-action">交谈 <kbd>E</kbd></button>
           <button type="button" id="leave-battle-action" hidden>离开战场</button>
@@ -110,15 +119,36 @@
           <a id="comprehensive-practice-link" href="five.html" aria-disabled="true" tabindex="-1">综合练习（击败三位知识之主解锁）</a>
         </div>
       </details>
-      <p class="controls-hint">方向键 / WASD 移动 · <kbd>E</kbd> 与村民交谈 · <kbd>Q</kbd> 原地答题 · <kbd>Space</kbd> 挥剑（消耗 1 点）· <kbd>F1</kbd> / <kbd>?</kbd> 游戏说明</p>
+      <p class="controls-hint" id="controls-hint">方向键 / WASD 移动 · E 与村民交谈或互动建筑 · Q 原地答题 · Space 挥剑（消耗 1 点）· F1 / ? 游戏说明</p>
     </section>
 
     <noscript><p class="noscript-note">请启用 JavaScript 才能开始冒险。</p></noscript>
   </main>
   <script src="engine.js"></script>
   <script src="data.js"></script>
+  <script src="game-content.js"></script>
+  <script src="game-world.js"></script>
+  <script src="game-dialogue.js"></script>
+  <script src="game-help.js"></script>
+  <script src="game-tutorial.js"></script>
+  <script src="game-village-ui.js"></script>
+  <script src="game-battle-engine.js"></script>
+  <script src="game-questions.js"></script>
+  <script src="game-first-person-art.js"></script>
+  <script src="game-first-person.js"></script>
+  <script src="game-renderer-paint.js"></script>
   <script src="game-renderer.js"></script>
   <script src="game-input.js"></script>
-  <script src="game.js"></script>
+  <script src="game-config.js"></script>
+  <script src="game-store.js"></script>
+  <script src="game-geometry.js"></script>
+  <script src="game-ui.js"></script>
+  <script src="game-hud.js"></script>
+  <script src="game-village.js"></script>
+  <script src="game-battle.js"></script>
+  <script src="game-ending.js"></script>
+  <script src="game-loop.js"></script>
+  <script src="game-keys.js"></script>
+  <script src="game-main.js"></script>
 </body>
 </html>

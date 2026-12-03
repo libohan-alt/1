@@ -1,0 +1,405 @@
+.masthead {
+  position: fixed;
+  z-index: 10;
+  top: max(10px, env(safe-area-inset-top));
+  right: max(12px, env(safe-area-inset-right));
+  left: max(12px, env(safe-area-inset-left));
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: flex-start;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  pointer-events: none;
+}
+
+.masthead > * {
+  pointer-events: auto;
+}
+
+.masthead-actions {
+  flex-wrap: nowrap;
+  gap: 6px;
+  order: 1;
+}
+
+.wordmark {
+  order: 2;
+  align-self: flex-start;
+  margin-top: 6px;
+}
+
+.masthead-actions .quiet-button {
+  min-height: clamp(32px, 4.8vmin, 40px);
+  padding: clamp(5px, .9vmin, 8px) clamp(8px, 1.2vmin, 12px);
+  border-color: rgba(195, 211, 216, .24);
+  background: rgba(7, 12, 16, .72);
+  color: #d3dddf;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.masthead-actions kbd {
+  display: none;
+}
+
+.adventure:not([hidden]) {
+  position: fixed;
+  z-index: 1;
+  inset: 0;
+  width: 100vw;
+  height: var(--viewport-height);
+  overflow: hidden;
+}
+
+.game-frame {
+  z-index: 0;
+}
+
+.game-overlay {
+  position: fixed;
+  z-index: 12;
+}
+
+.quick-menu {
+  position: fixed;
+  z-index: 7;
+  top: max(clamp(76px, 13vmin, 104px), calc(env(safe-area-inset-top) + clamp(68px, 12vmin, 96px)));
+  left: max(12px, env(safe-area-inset-left));
+  color: var(--ink);
+}
+
+.quick-menu > summary {
+  display: flex;
+  min-height: clamp(32px, 4.8vmin, 40px);
+  align-items: center;
+  justify-content: center;
+  padding: clamp(5px, .9vmin, 8px) clamp(9px, 1.4vmin, 14px);
+  border: 1px solid rgba(195, 211, 216, .24);
+  border-radius: 3px;
+  background: rgba(7, 12, 16, .78);
+  color: #d3dddf;
+  font-size: var(--ui-text-sm);
+  cursor: pointer;
+  list-style: none;
+  white-space: nowrap;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.quick-menu > summary::-webkit-details-marker {
+  display: none;
+}
+
+.quick-menu > summary::after {
+  margin-left: 8px;
+  color: var(--cold);
+  content: "+";
+  font-family: system-ui, sans-serif;
+}
+
+.quick-menu[open] > summary::after {
+  content: "−";
+}
+
+.quick-menu-panel {
+  position: absolute;
+  top: 44px;
+  left: 0;
+  width: min(320px, calc(100vw - 24px));
+  max-width: calc(100vw - 24px);
+  min-width: 0;
+  overflow-wrap: anywhere;
+  padding: var(--ui-space-sm);
+  border: 1px solid rgba(195, 211, 216, .24);
+  background: rgba(7, 12, 16, .94);
+  box-shadow: 0 16px 48px rgba(0, 0, 0, .45);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.quick-menu-panel .game-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 2px;
+  min-width: 0;
+  margin-bottom: 7px;
+}
+
+.quick-menu-panel .game-heading > div {
+  min-width: 0;
+}
+
+.quick-menu-panel .game-heading .eyebrow {
+  max-width: 100%;
+  margin-bottom: 3px;
+  font-size: var(--ui-text-xs);
+  letter-spacing: .12em;
+  overflow-wrap: anywhere;
+}
+
+.quick-menu-panel .game-heading h1 {
+  max-width: 100%;
+  font-size: var(--ui-text-lg);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.quick-menu-panel .save-note {
+  max-width: 100%;
+  margin: 0;
+  font-size: var(--ui-text-xs);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.quick-menu-panel .hud {
+  min-width: 0;
+  gap: 4px;
+  margin: 0 0 6px;
+}
+
+.quick-menu-panel .hud-item {
+  min-width: 0;
+  max-width: 100%;
+  min-height: 28px;
+  gap: 5px;
+  padding: 4px 7px;
+}
+
+.quick-menu-panel .enemy-status {
+  flex-basis: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.quick-menu-panel .hud-label {
+  font-size: var(--ui-text-xs);
+}
+
+.quick-menu-panel .hud-item strong {
+  min-width: 0;
+  font-size: var(--ui-text-xs);
+  overflow-wrap: anywhere;
+}
+
+.quick-menu-panel .event-log {
+  min-height: 0;
+  max-width: 100%;
+  padding: 6px 0 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: transparent;
+  font-size: var(--ui-text-xs);
+  line-height: 1.55;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.task-navigation {
+  display: grid;
+  gap: 6px;
+  margin-top: 8px;
+  font-size: var(--ui-text-xs);
+}
+
+.task-navigation p {
+  margin: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.task-navigation .task-current {
+  color: var(--cold-bright);
+  border-color: rgba(195, 217, 222, .38);
+}
+
+.task-navigation .task-done {
+  color: #a9c9ad;
+}
+
+.quick-menu-panel .game-heading .eyebrow,
+.quick-menu-panel .save-note,
+.quick-menu-panel .hud-label,
+.quick-menu-panel .hud-item strong {
+  font-size: var(--ui-text-xs);
+}
+
+.practice-links {
+  top: max(clamp(76px, 13vmin, 104px), calc(env(safe-area-inset-top) + clamp(68px, 12vmin, 96px)));
+  right: max(208px, calc(env(safe-area-inset-right) + 190px));
+  left: auto;
+}
+
+.practice-links .practice-grid {
+  display: grid;
+  gap: 5px;
+  padding: 8px 0 0;
+}
+
+.practice-links .practice-grid a {
+  max-width: 100%;
+  padding: var(--ui-space-xs) var(--ui-space-sm);
+  font-size: var(--ui-text-sm);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: right;
+}
+
+.practice-links .practice-grid a[aria-disabled="true"] {
+  color: #78868b;
+  cursor: not-allowed;
+  opacity: .7;
+  text-decoration: none;
+}
+
+.overlay-card,
+.help-card {
+  overflow-wrap: anywhere;
+}
+
+.overlay-card button,
+.help-card button {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.challenge-choice strong,
+.challenge-choice span,
+.answer-choice {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.dialogue-line,
+.overlay-copy,
+.explanation,
+.help-paragraph,
+.help-list {
+  text-wrap: pretty;
+}
+
+.dialogue-speaker,
+.hud-label {
+  white-space: nowrap;
+}
+
+.touch-controls {
+  align-items: flex-end;
+}
+
+.direction-pad button {
+  background: rgba(12, 20, 25, .75);
+  font-size: var(--ui-text-lg);
+}
+
+.action-pad {
+  max-width: min(280px, 60vw);
+  padding: var(--ui-space-xs);
+  border: 1px solid rgba(195, 211, 216, .18);
+  background: rgba(7, 12, 16, .55);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.action-pad button {
+  min-height: clamp(32px, 4.8vmin, 40px);
+  padding: clamp(4px, .8vmin, 7px) var(--ui-space-xs);
+  background: rgba(21, 30, 36, .86);
+  font-size: var(--ui-text-sm);
+}
+
+.intro-panel {
+  position: relative;
+  z-index: 2;
+  max-height: calc(100% - 88px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+@media (max-width: 680px) {
+  .masthead {
+    right: 8px;
+    left: 8px;
+  }
+
+  .masthead-actions {
+    gap: 4px;
+  }
+
+  .masthead-actions .quiet-button,
+  .quick-menu > summary {
+    min-height: clamp(32px, 5vmin, 38px);
+    padding: clamp(4px, .8vmin, 7px) clamp(6px, 1vmin, 9px);
+    font-size: var(--ui-text-xs);
+  }
+
+  .practice-links {
+    top: max(clamp(72px, 13vmin, 96px), calc(env(safe-area-inset-top) + clamp(64px, 12vmin, 88px)));
+    right: max(8px, env(safe-area-inset-right));
+  }
+
+  .status-menu {
+    top: max(clamp(72px, 13vmin, 96px), calc(env(safe-area-inset-top) + clamp(64px, 12vmin, 88px)));
+  }
+
+  .quick-menu-panel {
+    max-height: min(55vh, 380px);
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+
+  .quick-menu-panel .save-note {
+    text-align: left;
+  }
+
+  .practice-links .practice-grid a {
+    max-width: min(280px, calc(100vw - 48px));
+  }
+
+  .touch-controls {
+    right: max(8px, env(safe-area-inset-right));
+    bottom: max(8px, env(safe-area-inset-bottom));
+    left: max(8px, env(safe-area-inset-left));
+  }
+
+  .direction-pad {
+    grid-template-columns: repeat(3, clamp(42px, 11vmin, 48px));
+    grid-template-rows: repeat(2, clamp(42px, 11vmin, 48px));
+    gap: 3px;
+  }
+
+  .direction-pad button {
+    min-width: 42px;
+    min-height: 42px;
+    touch-action: none;
+  }
+
+  .action-pad {
+    max-width: min(58vw, calc(100vw - 166px));
+    gap: 3px;
+  }
+
+  .action-pad button {
+    min-height: clamp(40px, 10vmin, 46px);
+    padding: clamp(3px, .7vmin, 6px) clamp(5px, .9vmin, 8px);
+    font-size: var(--ui-text-xs);
+    touch-action: manipulation;
+  }
+
+  .intro-panel {
+    max-height: calc(100% - 76px);
+    padding: clamp(12px, 4vmin, 20px);
+  }
+
+  .intro-panel h1 {
+    font-size: clamp(34px, 10vmin, 52px);
+  }
+
+  .name-row .primary-button {
+    min-height: clamp(40px, 5.5vmin, 46px);
+  }
+}

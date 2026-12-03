@@ -1,0 +1,70 @@
+.visually-hidden {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+.tutorial-replay {
+  min-height: clamp(36px, 5vmin, 44px);
+  margin-top: 6px;
+}
+
+.canvas-fallback {
+  max-width: 34rem;
+  margin: 24px;
+  padding: clamp(12px, 2vmin, 20px);
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--ink);
+  font-size: var(--ui-text-base);
+  line-height: 1.8;
+  text-align: center;
+}
+
+.portrait-prompt {
+  display: none;
+}
+
+@media (orientation: portrait) and (max-width: 900px) and (pointer: coarse) {
+  body[data-mode]:not([data-mode="intro"]):not([data-mode="standaloneQuiz"]) .portrait-prompt {
+    position: fixed;
+    z-index: 30;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: max(20px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+    background: rgba(3, 7, 10, .96);
+    text-align: center;
+  }
+
+  .portrait-prompt-card {
+    width: min(28rem, 100%);
+    padding: clamp(18px, 5vmin, 28px);
+    border: 1px solid var(--line);
+    background: linear-gradient(145deg, #182229, #0b1015);
+  }
+
+  .portrait-icon {
+    display: block;
+    color: var(--cold-bright);
+    font: 48px/1 system-ui, sans-serif;
+  }
+
+  .portrait-prompt h2 {
+    margin: 16px 0 8px;
+    color: var(--ink);
+    font-size: 24px;
+  }
+
+  .portrait-prompt p {
+    margin: 0;
+    color: #c1cccf;
+    line-height: 1.8;
+  }
+}
