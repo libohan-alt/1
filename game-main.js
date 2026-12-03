@@ -69,6 +69,7 @@
   dom.interactAction = document.getElementById('interact-action');
   dom.answerAction = document.getElementById('answer-action');
   dom.eventLog = document.getElementById('event-log');
+  dom.sceneDialogue = document.getElementById('scene-dialogue');
 
   app.config = global.FogboundConfig.create(app.content);
   app.world = global.FogboundWorld.create(app.config.COLS, app.config.ROWS);

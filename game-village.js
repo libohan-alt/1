@@ -34,6 +34,13 @@
       app.hud.updateSightLabel();
       dom.chapterTitle.textContent = '村口的低语';
       app.hud.updateHud();
+      app.hud.showSceneDialogue(
+        '雾村',
+        app.store.hasClearedFog()
+          ? '迷雾散尽，钟声与灯火重新落回街巷。'
+          : '风停在屋檐下，只有灯火仍在等待旅人的脚步。',
+        5200
+      );
       app.loop.draw();
     }
 

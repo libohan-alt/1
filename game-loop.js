@@ -98,10 +98,10 @@
     function tick(timestamp) {
       state.animationFrameId = null;
       if (!shouldRunAnimation()) return;
-      updateRunner(timestamp);
+      app.battle.updateRunner(timestamp);
       if (timestamp - state.lastBattleUpdate >= 50) {
         state.lastBattleUpdate = timestamp;
-        updateBattle(timestamp);
+        app.battle.updateBattle(timestamp);
       }
       app.loop.draw();
       startAnimationLoop();

@@ -139,6 +139,13 @@
         : app.store.isEasyMode() ? '轻松模式：初始 5 点知识，答对 +2。' : '标准规则：知识从 0 开始。') +
         ' 按 Q 答题；攻击代价与敌人生命显示在状态栏。');
       app.hud.updateHud();
+      app.hud.showSceneDialogue(
+        state.battleIsFinal ? '三道雾影' : config.getBoss(bossIds[0]).name,
+        state.battleIsFinal
+          ? '最后的迷雾合拢在四周，知识之主已在钟声尽头等候。'
+          : '黑雾封住来路；答题积攒光亮，挥剑守住站立之处。',
+        5600
+      );
       app.loop.draw();
       document.getElementById('answer-action').focus();
     }

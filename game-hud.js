@@ -75,6 +75,31 @@
       dom.accessibleEvent.textContent = message;
     }
 
+    var sceneDialogueTimer = null;
+
+    function showSceneDialogue(speaker, text, duration) {
+      if (!dom.sceneDialogue) return;
+      if (sceneDialogueTimer !== null) window.clearTimeout(sceneDialogueTimer);
+      var speakerNode = dom.sceneDialogue.querySelector('.scene-dialogue-speaker');
+      var textNode = dom.sceneDialogue.querySelector('.scene-dialogue-text');
+      speakerNode.textContent = speaker || '';
+      textNode.textContent = text || '';
+      dom.sceneDialogue.hidden = false;
+      dom.sceneDialogue.classList.remove('scene-dialogue-enter');
+      void dom.sceneDialogue.offsetWidth;
+      dom.sceneDialogue.classList.add('scene-dialogue-enter');
+      sceneDialogueTimer = window.setTimeout(function () {
+        dom.sceneDialogue.hidden = true;
+        sceneDialogueTimer = null;
+      }, duration || 5200);
+    }
+
+    function hideSceneDialogue() {
+      if (sceneDialogueTimer !== null) window.clearTimeout(sceneDialogueTimer);
+      sceneDialogueTimer = null;
+      if (dom.sceneDialogue) dom.sceneDialogue.hidden = true;
+    }
+
     function updateAccessibleStatus() {
       var status = state.scene === 'village' ? '雾村' : '迷宫试炼';
       var parts = [status + '。当前位置：第 ' + (state.player.x + 1) + ' 列，第 ' + (state.player.y + 1) + ' 行。'];
@@ -160,6 +185,7 @@
       dom.overlay.textContent = '';
       document.body.dataset.mode = next;
       dom.leaveBattleAction.hidden = next !== 'battle';
+      if (next === 'dialogue' || next === 'question' || next === 'questionResult') hideSceneDialogue();
       updateHud();
       if ((next === 'village' || next === 'battle') && !dom.canvas.hidden) dom.canvas.focus();
     }
@@ -223,6 +249,8 @@
       updateAccessibleStatus: updateAccessibleStatus,
       keepFocusInside: keepFocusInside,
       setMode: setMode,
+      showSceneDialogue: showSceneDialogue,
+      hideSceneDialogue: hideSceneDialogue,
       updateHud: updateHud
     };
   }

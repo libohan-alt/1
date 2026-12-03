@@ -179,6 +179,11 @@
         ? '终局之战'
         : config.getBoss(state.battleBosses[0]).name;
       app.hud.updateHud();
+      app.hud.showSceneDialogue(
+        state.battleIsFinal ? '三道雾影' : config.getBoss(state.battleBosses[0]).name,
+        '试炼尚未结束，黑雾仍守在来路尽头。',
+        5200
+      );
       app.loop.draw();
       app.hud.announce('已恢复未完成的试炼。继续答题、移动或挥剑。');
       return true;

@@ -118,6 +118,12 @@ function staticChecks() {
     /function drawFog\(\) \{\s*if \(hasClearedFog\(\)\) return;/.test(gameRenderer) &&
     /迷雾已散/.test(game),
     'fog should be removed and its status updated after all three individual bosses are defeated');
+  assert(pageHtml.includes('id="scene-dialogue"') &&
+    rootHtml.includes('id="scene-dialogue"') &&
+    /showSceneDialogue/.test(game) &&
+    /function drawAtmosphericFog/.test(gameFirstPerson) &&
+    /drawAtmosphericFog\(\)/.test(gameFirstPerson),
+    'both variants should restore scene dialogue captions and black atmospheric fog');
   assert(/if \(memorialVisible\) walls\.add\(key\(2, 5\)\)/.test(gameWorld) &&
     /if \(hasClearedFog\(\)\) drawMemorialStone\(\)/.test(gameRenderer) &&
     /function drawMemorialStone\(\)/.test(gameRenderer) &&

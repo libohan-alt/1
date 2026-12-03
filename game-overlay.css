@@ -219,6 +219,46 @@
   line-height: 1.8;
 }
 
+.scene-dialogue {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  bottom: clamp(62px, 10vmin, 92px);
+  width: min(78%, 760px);
+  min-height: clamp(54px, 8vmin, 82px);
+  transform: translateX(-50%);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(8px, 1.4vmin, 16px);
+  padding: clamp(10px, 1.8vmin, 18px) clamp(14px, 2.4vmin, 24px);
+  border: 1px solid rgba(198, 218, 222, .28);
+  background:
+    linear-gradient(90deg, rgba(6, 10, 13, .94), rgba(12, 20, 25, .88)),
+    rgba(3, 7, 10, .9);
+  box-shadow: 0 14px 42px rgba(0, 0, 0, .48);
+  color: #dce6e7;
+  pointer-events: none;
+  animation: scene-dialogue-enter .34s ease-out both;
+}
+
+.scene-dialogue-speaker {
+  color: #b7d0d5;
+  font-family: var(--calligraphy, serif);
+  font-size: var(--ui-text-sm);
+  white-space: nowrap;
+}
+
+.scene-dialogue-text {
+  font-size: var(--ui-text-xs);
+  line-height: 1.7;
+}
+
+@keyframes scene-dialogue-enter {
+  from { opacity: 0; transform: translate(-50%, 10px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+
 .answer-choice {
   padding: var(--ui-space-sm) var(--ui-space-md);
   text-align: left;

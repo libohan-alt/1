@@ -255,10 +255,11 @@
       var centerY = viewportHeight / 2;
       var radius = TILE * (BASE_FOG_RADIUS + save.bossDefeats * FOG_RADIUS_PER_BOSS) * tileScale;
       var fog = ctx.createRadialGradient(centerX, centerY, 0, centerX, centerY, radius);
-      fog.addColorStop(0, 'rgba(3, 6, 10, .08)');
-      fog.addColorStop(.7, 'rgba(3, 6, 10, .18)');
-      fog.addColorStop(.92, 'rgba(3, 6, 10, .9)');
-      fog.addColorStop(1, 'rgba(3, 6, 10, 1)');
+      fog.addColorStop(0, 'rgba(0, 2, 4, .04)');
+      fog.addColorStop(.48, 'rgba(0, 2, 4, .24)');
+      fog.addColorStop(.78, 'rgba(0, 2, 4, .82)');
+      fog.addColorStop(.92, 'rgba(0, 2, 4, .96)');
+      fog.addColorStop(1, 'rgba(0, 1, 3, 1)');
       ctx.fillStyle = fog;
       ctx.fillRect(0, 0, viewportWidth, viewportHeight);
     }

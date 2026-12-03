@@ -54,7 +54,26 @@
       }
       drawFirstPersonLandmarks(horizon, focalLength, fieldOfView, zBuffer);
       drawFirstPersonActors(horizon, focalLength, fieldOfView, zBuffer);
+      drawAtmosphericFog();
       drawFirstPersonOverlay(horizon);
+    }
+
+    function drawAtmosphericFog() {
+      if (hasClearedFog()) return;
+      var centerX = viewportWidth / 2;
+      var centerY = viewportHeight / 2;
+      var radius = Math.sqrt(viewportWidth * viewportWidth + viewportHeight * viewportHeight) * .58;
+      var fog = ctx.createRadialGradient(centerX, centerY, radius * .18,
+        centerX, centerY, radius);
+      fog.addColorStop(0, 'rgba(0, 2, 5, .03)');
+      fog.addColorStop(.38, 'rgba(0, 2, 5, .16)');
+      fog.addColorStop(.68, 'rgba(0, 2, 5, .62)');
+      fog.addColorStop(.86, 'rgba(0, 1, 3, .9)');
+      fog.addColorStop(1, 'rgba(0, 1, 3, 1)');
+      ctx.save();
+      ctx.fillStyle = fog;
+      ctx.fillRect(0, 0, viewportWidth, viewportHeight);
+      ctx.restore();
     }
 
     function wallColorFor(building, x, y) {
