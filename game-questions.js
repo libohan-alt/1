@@ -199,6 +199,7 @@
         enemy.nextMove += pausedFor;
         enemy.nextAttack += pausedFor;
         if (enemy.attackEffect) enemy.attackEffect.started += pausedFor;
+        if (enemy.hitEffect) enemy.hitEffect.started += pausedFor;
       });
       state.swordEffects.forEach(function (effect) {
         effect.started += pausedFor;

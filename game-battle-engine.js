@@ -131,6 +131,7 @@
     function damageEnemy(target) {
       if (state.mode !== 'battle' || !target.alive) return;
       if (options.is3DMode()) knockBackEnemy(target);
+      target.hitEffect = { started: performance.now(), duration: 230 };
       target.hp--;
       options.announce('剑弧命中 ' + target.name + '。还需 ' + target.hp + ' 次命中。');
       if (target.hp <= 0) {

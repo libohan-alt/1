@@ -232,9 +232,9 @@ function staticChecks() {
     'practice should load only the selected topic categories');
   assert(/difficulty: \['standard', 'easy', 'hard', '3d'\]\.includes\(data\.difficulty\)[\s\S]*\? data\.difficulty[\s\S]*: 'standard'/.test(game),
     'legacy saves should default to standard difficulty while retaining supported modes');
-  assert(/function drawFirstPersonArms\(swinging\)/.test(gameFirstPerson) &&
-    /drawFirstPersonArms\(swinging\)/.test(gameFirstPerson) &&
-    /ctx\.rotate\(swinging \?/.test(gameFirstPerson),
+  assert(/function drawFirstPersonArms\(swinging, swingProgress\)/.test(gameFirstPerson) &&
+    /drawFirstPersonArms\(swinging, swingProgress\)/.test(gameFirstPerson) &&
+    /ctx\.rotate\(-\.28 - \.95 \* swing\)/.test(gameFirstPerson),
     'the first-person view should show the player arm and sword, with a swing animation');
   var battleSource = support.read('game-battle.js');
   var movementFunction = battleSource.split('function movePlayer(direction)')[1]
@@ -251,8 +251,13 @@ function staticChecks() {
   assert(/function drawFirstPersonPerson\(/.test(gameFirstPerson) &&
     /firstPersonAccent\(actor, isMinion\)/.test(gameFirstPerson) &&
     /var aura = ctx\.createRadialGradient/.test(gameFirstPerson) &&
-    /actor\.id === 'c3'/.test(gameFirstPerson),
+    /actorId === 'c3'/.test(gameFirstPerson) &&
+    /drawCharacterInsignia\(/.test(gameFirstPerson),
     'first-person characters should have detailed, role-specific costumes and silhouettes');
+  assert(/target\.hitEffect = \{ started: performance\.now\(\), duration: 230 \}/.test(gameBattle) &&
+    /actor\.attackEffect/.test(gameFirstPerson) &&
+    /enemy\.hitEffect\.started \+= pausedFor/.test(game + gameQuestions),
+    '3D attack and hit reactions should use paused animation time without changing combat rules');
   assert(/name="difficulty" value="hard"/.test(pageHtml) &&
     /name="difficulty" value="3d"/.test(pageHtml) &&
     /hp: app\.store\.isHardMode\(\) \? 50/.test(game) &&

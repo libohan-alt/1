@@ -56,12 +56,14 @@ module.exports = async function runtimeChecks() {
     return tagName === 'canvas' ? fakeCanvas : new TestElement(tagName);
   };
   var firstPersonFillCount = 0;
+  var firstPersonClipCount = 0;
   var renderContext = new Proxy({}, {
     get: function (target, key) {
       if (Object.prototype.hasOwnProperty.call(target, key)) return target[key];
       if (key === 'createLinearGradient' || key === 'createRadialGradient') {
         return function () { return gradient; };
       }
+      if (key === 'clip') return function () { firstPersonClipCount++; };
       if (key === 'fillRect') return function () { firstPersonFillCount++; };
       return function () {};
     },
@@ -121,6 +123,11 @@ module.exports = async function runtimeChecks() {
   renderFrame.player = { x: 2, y: 7, facing: 'right' };
   renderFrame.walls = new Set();
   renderFrame.VILLAGE_NPCS = [{ x: 4, y: 7, name: '阿砚', color: '#c18e68' }];
+  var facadeTextureColumns = [];
+  renderContext.drawImage = function (texture, sourceX) {
+    firstPersonClipCount++;
+    facadeTextureColumns.push(sourceX);
+  };
   var actorRectangles = [];
   renderContext.fillRect = function (x, y, width, height) {
     actorRectangles.push({ x: x, y: y, width: width, height: height });
@@ -137,6 +144,55 @@ module.exports = async function runtimeChecks() {
   };
   render();
   assert(npcNameDrawn, 'nearby village characters should show their names in first-person view');
+  var art = renderRuntime.context.FogboundFirstPersonArt;
+  assert.notStrictEqual(art.firstPersonAccent({ topicId: 'c1' }, false),
+    art.firstPersonAccent({ topicId: 'c2' }, false),
+    'different boss topics should use distinct 3D costume accents');
+  renderFrame.scene = 'arena';
+  renderFrame.VILLAGE_NPCS = [];
+  renderFrame.buildings = [];
+  renderFrame.player = { x: 2, y: 7, facing: 'right' };
+  renderFrame.enemies = [{
+    x: 4, y: 7, color: '#b04e52', alive: true, hp: 8, maxHp: 10,
+    kind: 'boss', topicId: 'c1', name: '时序之主',
+    attackEffect: { started: 50, duration: 620 },
+    hitEffect: { started: 90, duration: 230 }
+  }];
+  renderFrame.walls = new Set();
+  renderContext.rotate = function (angle) {
+    if (!renderContext.rotations) renderContext.rotations = [];
+    renderContext.rotations.push(angle);
+  };
+  renderContext.scale = function () {
+    renderContext.hitScales = (renderContext.hitScales || 0) + 1;
+  };
+  renderContext.hitScales = 0;
+  renderContext.rotations = [];
+  render();
+  assert(renderContext.rotations.some(function (angle) {
+    return angle < -.02 && angle > -.05;
+  }), 'boss attack charge should animate its first-person character pose');
+  assert(renderContext.hitScales > 0,
+    'recently hit enemies should briefly show an impact reaction');
+  renderFrame.scene = 'village';
+  renderFrame.VILLAGE_NPCS = [{ x: 4, y: 7, name: '阿砚', color: '#c18e68', id: 'mentor' }];
+  renderFrame.walls = new Set(['4,6', '4,7']);
+  renderFrame.buildings = [{ x: 4, y: 6, width: 1, height: 2, style: 'temple', name: '庙宇' }];
+  renderFrame.player = { x: 2, y: 7, facing: 'right' };
+  renderFrame.cameraYaw = 0;
+  var facadeDrawCount = firstPersonClipCount;
+  render();
+  assert.strictEqual(firstPersonClipCount, facadeDrawCount,
+    'a non-selected building face should remain untextured');
+  renderFrame.player = { x: 4, y: 4, facing: 'down' };
+  renderFrame.cameraYaw = Math.PI / 2;
+  facadeTextureColumns = [];
+  render();
+  assert(firstPersonClipCount > facadeDrawCount,
+    'the exposed first-person building face should render architecture from wall-hit texture coordinates');
+  assert(facadeTextureColumns.length > 1 &&
+    facadeTextureColumns[0] < facadeTextureColumns[facadeTextureColumns.length - 1],
+    'building facade text should read left-to-right from the selected viewing side');
   firstPersonFillCount = 0;
   renderFrame.viewportWidth = 1800;
   render();

@@ -63,7 +63,7 @@ py -m http.server 8000
 - `game-village-ui.js`：村庄建筑互动与村学练习界面。
 - `game-battle-engine.js`：敌人寻路、攻击、剑弧与击退。
 - `game-questions.js`：答题流程与题目池。
-- `game-first-person-art.js`、`game-first-person.js`：第一人称人物与手臂美术、射线投射与 z-buffer。
+- `game-first-person-art.js`、`game-first-person.js`：第一人称人物与手臂美术、射线投射与 z-buffer；人物依角色主题绘制标识，攻击/受击使用短暂姿态与闪光反馈；建筑立面和铭牌只贴在一面无遮挡墙面，并按墙面命中坐标采样，保持与建筑贴合。
 - `game-renderer-paint.js`、`game-renderer.js`：角色/机关绘制细节，以及地图、迷雾与离屏缓存的编排。
 - `game-input.js`：键盘、触屏滚动和方向按钮的事件绑定。
 - `game-config.js`：常量、剧情数据引用与 Boss 查询（无依赖）。
